@@ -98,11 +98,21 @@ namespace DigimonNOAccess
                 return;
             }
 
-            // In item selection mode - check for cursor change
+            // In item selection mode - check for cursor change. Also watch m_target
+            // here, not just inside the m_isSelectTarget branch above: the quick
+            // target-cycle input (Q/E) changes m_target while still browsing the
+            // item list, without ever setting m_isSelectTarget, so a target switch
+            // there would otherwise go unannounced.
             if (itemBox.m_selectNo != _lastSelectNo)
             {
                 _lastSelectNo = itemBox.m_selectNo;
+                _lastTarget = itemBox.m_target;
                 AnnounceCurrentItem(false);
+            }
+            else if (itemBox.m_target != _lastTarget)
+            {
+                _lastTarget = itemBox.m_target;
+                AnnounceTargetSelection();
             }
         }
 
@@ -142,8 +152,64 @@ namespace DigimonNOAccess
             if (_cachedItemBox == null)
                 return;
 
-            string targetName = GetTargetName(_cachedItemBox.m_target);
-            ScreenReader.Say($"{GetCaptionText("Select target")}: {targetName}");
+            var target = _cachedItemBox.m_target;
+            string targetName = GetTargetName(target);
+            string status = GetTargetStatus(target);
+
+            string message = $"{GetCaptionText("Select target")}: {targetName}";
+            if (!string.IsNullOrEmpty(status))
+                message += $", {status}";
+
+            ScreenReader.Say(message);
+        }
+
+        /// <summary>
+        /// HP/MP for the item's current target, read from the battle HUD panel -
+        /// same source BattleHudHandler uses for the F3/F4 partner status keys.
+        /// </summary>
+        private string GetTargetStatus(MainGameManager.ORDER_UNIT target)
+        {
+            switch (target)
+            {
+                case MainGameManager.ORDER_UNIT.Partner00:
+                    return GetSinglePartnerStatus(0);
+                case MainGameManager.ORDER_UNIT.Partner01:
+                    return GetSinglePartnerStatus(1);
+                case MainGameManager.ORDER_UNIT.PartnerAll:
+                    string p0 = GetSinglePartnerStatus(0);
+                    string p1 = GetSinglePartnerStatus(1);
+                    if (p0 != null && p1 != null)
+                        return $"{p0}; {p1}";
+                    return p0 ?? p1;
+                default:
+                    return null;
+            }
+        }
+
+        private string GetSinglePartnerStatus(int partnerIndex)
+        {
+            try
+            {
+                var panels = uBattlePanel.m_instance?.m_digimon;
+                if (panels == null || partnerIndex < 0 || partnerIndex >= panels.Length)
+                    return null;
+
+                var panel = panels[partnerIndex];
+                if (panel == null)
+                    return null;
+
+                string name = MainGameManager.GetPartnerCtrl(partnerIndex)?.Name
+                              ?? PartnerUtilities.GetPartnerLabel(partnerIndex);
+                string hpText = panel.m_hpText?.text ?? panel.m_now_hp.ToString();
+                string mpText = panel.m_mpText?.text ?? panel.m_now_mp.ToString();
+
+                return $"{name}, HP {hpText}, MP {mpText}";
+            }
+            catch (System.Exception ex)
+            {
+                DebugLogger.Log($"[BattleItemHandler] Error reading target status for partner {partnerIndex}: {ex.Message}");
+                return null;
+            }
         }
 
         private string GetHeadlineText(string fallback)

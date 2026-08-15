@@ -330,9 +330,9 @@ namespace DigimonNOAccess
                 if (!string.IsNullOrEmpty(wt)) parts.Add($"Weight {wt}");
 
                 var tirednessSlider = info._refStatus_Tiredness_Tiredness_Plus;
-                if (tirednessSlider != null)
+                if (tirednessSlider != null && tirednessSlider.maxValue > 0)
                 {
-                    int tirednessPercent = (int)(tirednessSlider.value * 100);
+                    int tirednessPercent = (int)((tirednessSlider.value / tirednessSlider.maxValue) * 100f);
                     parts.Add($"Tiredness {tirednessPercent}%");
                 }
 

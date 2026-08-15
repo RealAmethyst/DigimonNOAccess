@@ -20,6 +20,9 @@
 
 ## Bug Fixes
 
+- Fixed the battle item menu going silent when you switch which partner an item will be used on (Q/E, or the equivalent controller input) while still browsing the item list. It only spoke that change once the game formally entered its separate "select target" mode; now it speaks the new target's name, HP and MP as soon as you switch, same as it already did in that target-select mode.
+- Order Ring commands now tell you when you don't have enough Order Points to use them, instead of silently doing nothing when you confirm. The cursor announcement for a power command now says "not enough OP" if your current Order Power is below that command's cost.
+- Fixed Tiredness on the partner status screen getting stuck on a scary word ("Exhausted", "At Limit") long after your Digimon's HP and MP were fully restored. HP/MP and Tiredness recover through different mechanics, so the game's own status word doesn't update the way you'd expect - the mod now speaks the actual live percentage instead, the same figure the F3/F4 status hotkey already uses. Also fixed the Training panel's Tiredness percentage being wrong (it wasn't scaling against the stat's real maximum).
 - The mod will no longer pick a speech engine that cannot actually be heard. Some engines report success but stay silent unless you have extra Windows components set up, and the automatic pick could land on one of those. It now skips them, and only falls back to one as a last resort with a warning telling you to choose another engine in Speech settings.
 - Changing the speech engine now updates the Speech menu straight away, so voice, rate and volume appear or disappear to match what the new engine supports, and "Speaking Through" shows the engine you actually switched to.
 - The voice list now starts on the voice your engine is really using, rather than always showing the first one in the list.

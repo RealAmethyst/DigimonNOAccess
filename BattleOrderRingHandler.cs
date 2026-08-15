@@ -260,11 +260,35 @@ namespace DigimonNOAccess
                 if (string.IsNullOrEmpty(name))
                     return null;
 
-                return $"{name}, {opCost} OP";
+                string result = $"{name}, {opCost} OP";
+                if (opCost > 0 && GetCurrentOrderPower(partnerIndex) < opCost)
+                    result += ", not enough OP";
+                return result;
             }
             catch { }
 
             return null;
+        }
+
+        /// <summary>
+        /// Current Order Power for a partner, straight from the battle HUD panel -
+        /// the same field BattleMonitorHandler polls for the 150 OP milestone.
+        /// Fails open (int.MaxValue) so a read error never causes a false
+        /// "not enough OP" claim.
+        /// </summary>
+        private int GetCurrentOrderPower(int partnerIndex)
+        {
+            try
+            {
+                var panels = uBattlePanel.m_instance?.m_digimon;
+                if (panels != null && partnerIndex >= 0 && partnerIndex < panels.Length && panels[partnerIndex] != null)
+                    return panels[partnerIndex].m_dispOrderPower;
+            }
+            catch (System.Exception ex)
+            {
+                DebugLogger.Log($"[OrderRing] GetCurrentOrderPower error: {ex.Message}");
+            }
+            return int.MaxValue;
         }
 
         /// <summary>

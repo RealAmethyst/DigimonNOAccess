@@ -327,11 +327,33 @@ namespace DigimonNOAccess
             else
                 AddSliderPercentage(parts, "Curse", status.m_CurseSlider);
 
-            string tirednessText = status.m_Tiredness?.text;
-            if (!string.IsNullOrEmpty(tirednessText))
-                parts.Add($"Tiredness {tirednessText}");
-            else
+            // The game's own m_Tiredness text is a coarse word ("Exhausted", "At Limit")
+            // that can stay pegged at its worst bucket long after HP/MP are fully restored -
+            // fatigue and HP/MP recover through different mechanics, so the word alone reads
+            // as contradictory. Speak the live percentage instead, same source and gauge
+            // FieldHudHandler already uses for the F3/F4 status hotkey.
+            try
+            {
+                var mgr = MainGameManager.Ref;
+                var ss = mgr?.scenarioScript;
+                if (ss != null)
+                {
+                    // m_SelectPartner index is inverted relative to GetPartnerCtrl (see GetPartnerName)
+                    int partnerCtrlIndex = 1 - (_panel?.m_SelectPartner ?? 0);
+                    var partnerNo = (AppInfo.PARTNER_NO)partnerCtrlIndex;
+                    uint tiredness = ss._GetPartnerFatigue(partnerNo);
+                    parts.Add(PartnerUtilities.FormatGauge("Tiredness", tiredness, PartnerUtilities.FatigueMin, PartnerUtilities.FatigueMax));
+                }
+                else
+                {
+                    AddSliderPercentage(parts, "Tiredness", status.m_TirednessSlider);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                DebugLogger.Log($"[PartnerPanel] Error reading fatigue: {ex.Message}");
                 AddSliderPercentage(parts, "Tiredness", status.m_TirednessSlider);
+            }
 
             return parts.Count > 0 ? string.Join(", ", parts) : null;
         }
